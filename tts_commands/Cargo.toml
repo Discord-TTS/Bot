@@ -12,6 +12,7 @@ uuid = { version = "1.24.0", features = ["v7"] }
 sqlx.workspace = true
 tokio.workspace = true
 poise.workspace = true
+serde.workspace = true
 anyhow.workspace = true
 sysinfo.workspace = true
 tracing.workspace = true
@@ -19,6 +20,7 @@ aformat.workspace = true
 serenity.workspace = true
 typesize.workspace = true
 arrayvec.workspace = true
+serde_json.workspace = true
 parking_lot.workspace = true
 small-fixed-array.workspace = true
 

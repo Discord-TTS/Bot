@@ -1,6 +1,6 @@
 use std::{borrow::Cow, fmt::Write as _};
 
-use aformat::{ArrayString, aformat, aformat_into};
+use aformat::aformat;
 
 use poise::{
     CreateReply,
@@ -8,10 +8,10 @@ use poise::{
     serenity_prelude::{self as serenity, builder::*},
 };
 
+use ::serenity::model::channel::MessageFlags;
 use tts_core::{
     common::remove_premium,
     constants::PREMIUM_NEUTRAL_COLOUR,
-    opt_ext::OptionTryUnwrap as _,
     structs::{Command, CommandResult, Context, Result, TTSMode},
     traits::PoiseContextExt,
 };
@@ -51,38 +51,58 @@ async fn get_premium_guild_count<'a>(
     aliases("purchase", "donate")
 )]
 pub async fn premium(ctx: Context<'_>) -> CommandResult {
-    let mut out = ArrayString::<377>::new();
-    let msg = if let Some(premium_config) = &ctx.data().premium_config {
-        let patreon_url = premium_config.patreon_page_url;
-        if premium_config.discord_monetisation_enabled == Some(true) {
-            let application_id = ctx.http().application_id().try_unwrap()?;
-            aformat_into!(
-                out,
-                concat!(
-                    "To support the development and hosting of TTS Bot and get access to TTS Bot Premium, ",
-                    "including more modes (`/set mode`), many more voices (`/set voice`), ",
-                    "and extra options such as TTS translation, follow one of these links:\n",
-                    "Patreon: <{patreon_url}>\nDiscord: https://discord.com/application-directory/{application_id}/store"
-                )
-            );
-        } else {
-            aformat_into!(
-                out,
-                concat!(
-                    "To support the development and hosting of TTS Bot and get access to TTS Bot Premium, ",
-                    "including more modes (`/set mode`), many more voices (`/set voice`), ",
-                    "and extra options such as TTS translation, subscribe on Patreon!\n",
-                    "<{patreon_url}>"
-                )
-            );
-        }
+    #[derive(serde::Deserialize)]
+    struct PaymentLink<'a> {
+        link: &'a str,
+        kind: &'a str,
+    }
 
-        &out
-    } else {
-        "This version of TTS Bot does not have premium features enabled."
+    let data = ctx.data();
+    let title_section = CreateSectionComponent::TextDisplay(CreateTextDisplay::new(
+        "# TTS Bot Premium
+
+Get access to the full TTS Bot feature set, including:
+- Access to all TTS Modes, such as Google Cloud and Amazon Polly
+- Real-time translation of TTS messages to a common language
+- Personalization of TTS Bot with the `/set avatar` command",
+    ));
+
+    let resp_text = {
+        let Some(premium_config) = &data.premium_config else {
+            todo!()
+        };
+
+        let mut req_url = premium_config.patreon_service.clone();
+        req_url.set_path(&aformat!("/links/{}", ctx.author().id));
+        let resp = data.reqwest.get(req_url).send().await?;
+        resp.error_for_status()?.text().await?
     };
 
-    ctx.say(msg).await?;
+    let links: Vec<PaymentLink<'_>> = serde_json::from_str(&resp_text)?;
+
+    let buttons: Vec<CreateButton<'_>> = links
+        .into_iter()
+        .map(|link| CreateButton::new_link(link.link).label(format!("Subscribe via {}", link.kind)))
+        .collect();
+
+    ctx.send(
+        CreateReply::new()
+            .flags(MessageFlags::IS_COMPONENTS_V2)
+            .components(&[CreateComponent::Container(
+                CreateContainer::new(&[
+                    CreateContainerComponent::Section(CreateSection::new(
+                        std::slice::from_ref(&title_section),
+                        CreateSectionAccessory::Thumbnail(CreateThumbnail::new(
+                            CreateUnfurledMediaItem::new(&data.premium_avatar_url),
+                        )),
+                    )),
+                    CreateContainerComponent::ActionRow(CreateActionRow::buttons(buttons)),
+                ])
+                .accent_colour(PREMIUM_NEUTRAL_COLOUR),
+            )]),
+    )
+    .await?;
+
     Ok(())
 }
 

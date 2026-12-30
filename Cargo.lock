@@ -4263,6 +4263,8 @@ dependencies = [
  "num-format",
  "parking_lot 0.13.0",
  "poise",
+ "serde",
+ "serde_json",
  "serenity",
  "small-fixed-array",
  "sqlx",

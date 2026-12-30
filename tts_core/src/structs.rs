@@ -9,7 +9,7 @@ use std::{
     },
 };
 
-use aformat::{ArrayString, CapStr, aformat};
+use aformat::{CapStr, aformat};
 pub use anyhow::{Error, Result};
 use dashmap::DashMap;
 use parking_lot::Mutex;
@@ -115,7 +115,6 @@ pub struct BotListTokens {
 #[derive(serde::Deserialize)]
 pub struct PremiumConfig {
     pub discord_monetisation_enabled: Option<bool>,
-    pub patreon_page_url: ArrayString<64>,
     pub patreon_service: reqwest::Url,
     pub basic_sku: SkuId,
     pub extra_sku: SkuId,
@@ -283,7 +282,9 @@ impl Data {
 
             let req = self.reqwest.get(url);
             let resp = req.send().await?.error_for_status()?.json().await?;
-            Ok(resp)
+            Ok(Option::map(resp, |entitled_servers| PremiumInfo {
+                entitled_servers,
+            }))
         } else {
             // Return fake PatreonInfo if `patreon_service` has not been set to simplify self-hosting.
             Ok(Some(PremiumInfo::fake()))
