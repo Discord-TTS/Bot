@@ -101,7 +101,7 @@
 //!     Ok(())
 //! }
 //! ```
-//! 
+//!
 //! See [`#[poise::command]`](command) for detailed information.
 //!
 //! ### Subcommands
@@ -118,7 +118,7 @@
 //! #[poise::command(prefix_command, slash_command)]
 //! pub async fn child2(ctx: Context<'_>, arg: String) -> Result<(), Error> { Ok(()) }
 //! ```
-//! 
+//!
 //! With this setup, users can call `~parent [arg]` or `~parent child1 [arg]` or `~parent child2 [arg]`.
 //! Slash command subcommands are also supported, but the base command (`/parent`) [cannot be used](https://docs.discord.com/developers/interactions/application-commands#subcommands-and-subcommand-groups)
 //! as per Discord; only the leaf commands (`/parent child1 [arg]`, `/parent child2 [arg]`).
@@ -137,7 +137,7 @@
 //!     ..Default::default()
 //! };
 //! ```
-//! 
+//!
 //! Subcommands are stored in [`Command::subcommands`]. As with all [`Command`] fields, you can
 //! programmatically modify those any way you'd like. The [`command`] macro is just a convenience thing
 //! to set the fields for you.
@@ -184,7 +184,7 @@
 //!     println!("Oh noes, we got an error: {:?}", error);
 //! }
 //! ```
-//! 
+//!
 //! ## Create and configure framework
 //! ```rust
 //! # use std::sync::Arc;
@@ -234,7 +234,7 @@
 //! client.unwrap().start().await.unwrap();
 //! # Ok::<(), Error>(()) };
 //! ```
-//! 
+//!
 //! ## Registering slash commands
 //!
 //! As explained in [Introduction to slash commands](#introduction-to-slash-commands), slash
@@ -269,7 +269,7 @@
 //! # struct ErrorType;
 //! type Context<'a> = poise::Context<'a, UserData, ErrorType>;
 //! ```
-//! 
+//!
 //! ## Serenity prelude
 //! When you're too lazy to import serenity items from their full path which can be quite lengthy at
 //! times, you can use `poise::serenity_prelude`: a module which reexports almost all items from
@@ -282,7 +282,7 @@
 //! serenity::Member, serenity::UserId, serenity::ReactionType, serenity::GatewayIntents
 //! # );
 //! ```
-//! 
+//!
 //! ## Unit testing
 //!
 //! Unit testing a Discord bot is difficult, because mocking the Discord API is an uphill battle.
@@ -309,7 +309,7 @@
 //!     Ok(())
 //! }
 //! ```
-//! 
+//!
 //! Can be transformed into
 //! ```rust,no_run
 //! # type Error = Box<dyn std::error::Error>;
@@ -344,7 +344,7 @@
 //!     assert_eq!(calc_inner("4 ^ 5"), None);
 //! }
 //! ```
-//! 
+//!
 //! # About the weird name
 //! I'm bad at names. Google lists "poise" as a synonym to "serenity" which is the Discord library
 //! underlying this framework, so that's what I chose.

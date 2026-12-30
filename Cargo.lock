@@ -2869,7 +2869,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "poise"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "async-trait",
  "derive-where",
@@ -2885,9 +2885,10 @@ dependencies = [
 
 [[package]]
 name = "poise_macros"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "darling",
+ "poise",
  "proc-macro2",
  "quote",
  "syn 3.0.12",
