@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cmp::Ordering;
 #[cfg(doc)]
 use std::fmt::Display as _;
@@ -6,8 +7,6 @@ use std::str::FromStr;
 
 #[cfg(feature = "model")]
 use nonmax::NonMaxU8;
-#[cfg(feature = "http")]
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::de::Error as DeError;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
@@ -293,19 +292,14 @@ impl ReactionType {
     /// **Note**: This is mainly for use internally. There is otherwise most likely little use for
     /// it.
     #[must_use]
-    #[cfg(feature = "http")]
-    pub fn as_data(&self) -> String {
+    pub fn as_data(&self) -> Cow<'_, str> {
         match self {
             ReactionType::Custom {
                 id,
                 name,
                 ..
-            } => {
-                format!("{}:{id}", name.as_deref().unwrap_or_default())
-            },
-            ReactionType::Unicode(unicode) => {
-                utf8_percent_encode(unicode, NON_ALPHANUMERIC).to_string()
-            },
+            } => format!("{}:{id}", name.as_deref().unwrap_or_default()).into(),
+            ReactionType::Unicode(unicode) => unicode.into(),
         }
     }
 
@@ -530,6 +524,8 @@ impl fmt::Display for ReactionType {
 
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
+
     use super::*;
 
     #[test]
@@ -614,7 +610,7 @@ mod tests {
     fn json_to_reaction_type() {
         let s = r#"{"name": "foo", "id": "1"}"#;
         let value = serde_json::from_str(s).unwrap();
-        assert!(matches!(value, ReactionType::Custom { .. }));
+        assert_matches!(value, ReactionType::Custom { .. });
         if let ReactionType::Custom {
             name, ..
         } = value
@@ -624,15 +620,15 @@ mod tests {
 
         let s = r#"{"name": null, "id": "1"}"#;
         let value = serde_json::from_str(s).unwrap();
-        assert!(matches!(value, ReactionType::Custom { .. }));
+        assert_matches!(value, ReactionType::Custom { .. });
 
         let s = r#"{"id": "1"}"#;
         let value = serde_json::from_str(s).unwrap();
-        assert!(matches!(value, ReactionType::Custom { .. }));
+        assert_matches!(value, ReactionType::Custom { .. });
 
         let s = r#"{"name": "foo"}"#;
         let value = serde_json::from_str(s).unwrap();
-        assert!(matches!(value, ReactionType::Unicode(_)));
+        assert_matches!(value, ReactionType::Unicode(_));
         if let ReactionType::Unicode(value) = value {
             assert_eq!(&*value, "foo");
         }
