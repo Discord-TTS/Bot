@@ -10,8 +10,9 @@ use serenity::{
 use tts_core::{
     common::{confirm_dialog, random_footer},
     opt_ext::OptionTryUnwrap as _,
-    require, require_guild,
+    require_guild,
     structs::{CommandResult, Context, Result},
+    traits::PoiseContextExt as _,
 };
 
 use crate::{REQUIRED_SETUP_PERMISSIONS, TTS_PFP_DESC};
@@ -47,17 +48,17 @@ struct ChannelMenuEntry {
 
 fn get_eligible_channels(
     ctx: Context<'_>,
+    guild: &serenity::Guild,
     bot_member: &serenity::Member,
-) -> Result<Option<Vec<ChannelMenuEntry>>> {
-    let guild = require_guild!(ctx, Ok(None));
+) -> Result<Vec<ChannelMenuEntry>> {
     let author_can_send: &dyn Fn(_) -> _ = match ctx {
         Context::Application(poise::ApplicationContext { interaction, .. }) => {
             let author_member = interaction.invoker.member().try_unwrap()?;
-            &|c| can_send(&guild, c, author_member)
+            &|c| can_send(guild, c, author_member)
         }
         Context::Prefix(poise::PrefixContext { msg, .. }) => {
             let author_member = msg.member.as_deref().try_unwrap()?;
-            &|c| can_send_partial(&guild, c, msg.author.id, author_member)
+            &|c| can_send_partial(guild, c, msg.author.id, author_member)
         }
     };
 
@@ -74,17 +75,13 @@ fn get_eligible_channels(
         })
         .collect();
 
-    Ok(Some(channels))
+    Ok(channels)
 }
 
 async fn show_channel_select_menu(
     ctx: Context<'_>,
-    bot_member: &serenity::Member,
+    mut text_channels: Vec<ChannelMenuEntry>,
 ) -> Result<Option<(serenity::ChannelId, bool)>> {
-    let Some(mut text_channels) = get_eligible_channels(ctx, bot_member)? else {
-        return Ok(None);
-    };
-
     if text_channels.is_empty() {
         ctx.say("**Error**: This server doesn't have any text channels that we both have Read/Send Messages in!").await?;
         return Ok(None);
@@ -96,6 +93,7 @@ async fn show_channel_select_menu(
     text_channels.sort_by(|c1, c2| Ord::cmp(&c1.position, &c2.position));
 
     let builder = poise::CreateReply::default()
+        .ephemeral(true)
         .content("Select a channel!")
         .components(generate_channel_select(&text_channels));
 
@@ -155,12 +153,11 @@ fn generate_channel_select(text_channels: &[ChannelMenuEntry]) -> Vec<CreateComp
     required_permissions = "ADMINISTRATOR",
     required_bot_permissions = "SEND_MESSAGES | EMBED_LINKS"
 )]
-
 pub async fn setup(
     ctx: Context<'_>,
     #[description = "The channel for the bot to read messages from"]
     #[channel_types("Text")]
-    channel: Option<serenity::GuildChannel>,
+    channel_id: Option<serenity::GenericChannelId>,
 ) -> CommandResult {
     let data = ctx.data();
     let author = ctx.author();
@@ -175,17 +172,40 @@ pub async fn setup(
         )
     };
 
-    let (channel_id, has_webhook_perms) = {
-        let bot_member = guild_id.member(ctx, bot_user_id).await?;
-        let (channel, has_webhook_perms) = if let Some(channel) = channel {
-            let chan_perms = require_guild!(ctx).user_permissions_in(&channel, &bot_member);
-            (channel.id, chan_perms.manage_webhooks())
+    let (channel_id, has_webhook_perms, can_see) = if let Some(channel_id) = channel_id {
+        let guild = require_guild!(ctx);
+        let bot_member = guild.members.get(&bot_user_id).try_unwrap()?;
+        if let Some(channel) = guild.viewable_channels.get(&channel_id.expect_channel()) {
+            let chan_perms = guild.user_permissions_in(channel, bot_member);
+            (channel.id, chan_perms.manage_webhooks(), true)
         } else {
-            require!(show_channel_select_menu(ctx, &bot_member).await?, Ok(()))
+            (channel_id.expect_channel(), false, false)
+        }
+    } else {
+        let text_channels = {
+            let guild = require_guild!(ctx);
+            let bot_member = guild.members.get(&bot_user_id).try_unwrap()?;
+
+            get_eligible_channels(ctx, &guild, bot_member)?
         };
 
-        (channel, has_webhook_perms)
+        if let Some((channel_id, has_webhook_perms)) =
+            show_channel_select_menu(ctx, text_channels).await?
+        {
+            (channel_id, has_webhook_perms, true)
+        } else {
+            return Ok(());
+        }
     };
+
+    if !can_see {
+        let msg = aformat!(
+            "You selected a channel that I cannot read, please give me the 'Read Messages' permission in <#{channel_id}>."
+        );
+
+        ctx.send_error(&*msg).await?;
+        return Ok(());
+    }
 
     data.guilds_db
         .set_one(guild_id.into(), "channel", &(channel_id.get() as i64))
