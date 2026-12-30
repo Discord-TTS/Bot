@@ -263,7 +263,7 @@ async fn handle_cooldown(ctx: Context<'_>, remaining_cooldown: std::time::Durati
         tokio::time::sleep(remaining_cooldown).await;
 
         let ctx_discord = ctx.serenity_context();
-        error_message.delete(&ctx_discord.http, None).await?;
+        error_message.delete(&ctx_discord.http).await?;
 
         let bot_user_id = ctx_discord.cache.current_user().id;
         let has_permissions = {
@@ -288,8 +288,7 @@ async fn handle_cooldown(ctx: Context<'_>, remaining_cooldown: std::time::Durati
         };
 
         if has_permissions {
-            let reason = "Deleting command invocation that hit cooldown";
-            ctx.msg.delete(&ctx_discord.http, Some(reason)).await?;
+            ctx.msg.delete(&ctx_discord.http).await?;
         }
     }
 

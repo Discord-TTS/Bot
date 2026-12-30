@@ -53,6 +53,29 @@ impl CacheUpdate for ChannelUpdateEvent {
     }
 }
 
+impl CacheUpdate for ChannelInfoEvent {
+    type Output = Vec<ChannelInfoChannel>;
+
+    fn update(&self, cache: &Cache) -> Option<Self::Output> {
+        let mut old: Vec<ChannelInfoChannel> = Vec::new();
+        let mut guild = cache.guilds.get_mut(&self.guild_id)?;
+
+        for channel_info_channel in &self.channels {
+            let mut channel = guild.viewable_channels.get_mut(&channel_info_channel.id)?;
+            let old_status = std::mem::take(&mut channel.status);
+            let old_voice_start_time = channel.voice_start_time;
+            channel.status.clone_from(&channel_info_channel.status);
+            channel.voice_start_time.clone_from(&channel_info_channel.voice_start_time);
+            old.push(ChannelInfoChannel {
+                id: channel_info_channel.id,
+                status: old_status,
+                voice_start_time: old_voice_start_time,
+            });
+        }
+
+        if old.is_empty() { None } else { Some(old) }
+    }
+}
 impl CacheUpdate for GuildCreateEvent {
     type Output = Vec<GuildId>;
 
@@ -105,7 +128,7 @@ impl CacheUpdate for GuildDeleteEvent {
 }
 
 impl CacheUpdate for GuildMemberAddEvent {
-    type Output = std::convert::Infallible;
+    type Output = !;
 
     fn update(&self, cache: &Cache) -> Option<Self::Output> {
         if let Some(mut guild) = cache.guilds.get_mut(&self.member.guild_id) {
@@ -186,7 +209,7 @@ fn obfuscate_no_longer_viewable_channels(
 }
 
 impl CacheUpdate for GuildMembersChunkEvent {
-    type Output = std::convert::Infallible;
+    type Output = !;
 
     fn update(&self, cache: &Cache) -> Option<Self::Output> {
         if let Some(mut g) = cache.guilds.get_mut(&self.guild_id) {
@@ -198,7 +221,7 @@ impl CacheUpdate for GuildMembersChunkEvent {
 }
 
 impl CacheUpdate for GuildRoleCreateEvent {
-    type Output = std::convert::Infallible;
+    type Output = !;
 
     fn update(&self, cache: &Cache) -> Option<Self::Output> {
         cache.guilds.get_mut(&self.role.guild_id).map(|mut g| g.roles.insert(self.role.clone()));
@@ -242,7 +265,7 @@ impl CacheUpdate for GuildRoleUpdateEvent {
 }
 
 impl CacheUpdate for GuildUpdateEvent {
-    type Output = std::convert::Infallible;
+    type Output = !;
 
     fn update(&self, cache: &Cache) -> Option<Self::Output> {
         if let Some(mut guild) = cache.guilds.get_mut(&self.guild.id) {
@@ -359,7 +382,7 @@ impl CacheUpdate for ThreadDeleteEvent {
 }
 
 impl CacheUpdate for ThreadListSyncEvent {
-    type Output = std::convert::Infallible;
+    type Output = !;
 
     fn update(&self, cache: &Cache) -> Option<Self::Output> {
         let mut guild = cache.guilds.get_mut(&self.guild_id)?;

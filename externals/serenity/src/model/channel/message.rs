@@ -121,7 +121,7 @@ pub struct Message {
     ///
     /// This is only returned for messages with a type of [`InlineReply`],
     /// [`ThreadStarterMessage`], or [`ContextMenuCommand`]. If it is not present for one of
-    /// these, the referenced message was deleted or its state is unknown.
+    /// these, the referenced message was deleted or is unavailable to the requester.
     ///
     /// [`InlineReply`]: MessageType::InlineReply
     /// [`ThreadStarterMessage`]: MessageType::ThreadStarterMessage
@@ -167,6 +167,9 @@ pub struct Message {
     pub call: Option<Box<MessageCall>>,
     /// The custom client-side theme attached to a message.
     pub shared_client_theme: Option<Box<SharedClientTheme>>,
+    /// The user who triggered this message if not the [`Self::author`], e.g. the user who added
+    /// the bot for a bot join message.
+    pub actor: Option<Box<User>>,
     // Fields below only present in [`MessageCreateEvent`] and [`MessageUpdateEvent`].
     // https://docs.discord.com/developers/events/gateway-events#message-create-message-create-extra-fields
     /// The Id of the [`Guild`] that the message was sent in - unless it is an ephemeral message.
@@ -298,8 +301,8 @@ impl Message {
     /// Returns [`Error::Http`] if the current user lacks permission or if invalid data is given.
     ///
     /// [Manage Messages]: Permissions::MANAGE_MESSAGES
-    pub async fn delete(&self, http: &Http, reason: Option<&str>) -> Result<()> {
-        self.channel_id.delete_message(http, self.id, reason).await
+    pub async fn delete(&self, http: &Http) -> Result<()> {
+        self.channel_id.delete_message(http, self.id).await
     }
 
     /// Deletes all of the [`Reaction`]s associated with the message.

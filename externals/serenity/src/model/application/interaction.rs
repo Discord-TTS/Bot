@@ -114,9 +114,9 @@ impl Interaction {
     pub fn user(&self) -> Option<&User> {
         match &self {
             Interaction::Ping(_) => None,
-            Interaction::Command(i) | Interaction::Autocomplete(i) => Some(&i.user),
-            Interaction::Component(i) => Some(&i.user),
-            Interaction::Modal(i) => Some(&i.user),
+            Interaction::Command(i) | Interaction::Autocomplete(i) => Some(i.user()),
+            Interaction::Component(i) => Some(i.user()),
+            Interaction::Modal(i) => Some(i.user()),
         }
     }
 
@@ -349,7 +349,7 @@ impl<'de> serde::Deserialize<'de> for AuthorizingIntegrationOwners {
                 A: serde::de::MapAccess<'de>,
             {
                 let mut out = Vec::new();
-                while let Some(key_str) = map.next_key::<serde_cow::CowStr<'_>>()? {
+                while let Some(key_str) = map.next_key::<CowStr<'_>>()? {
                     let key_int = key_str.0.parse::<u8>().map_err(serde::de::Error::custom)?;
                     let value = match InstallationContext(key_int) {
                         InstallationContext::Guild => {
