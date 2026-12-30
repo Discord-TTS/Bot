@@ -28,8 +28,8 @@ use proc_macro::TokenStream;
 ///
 /// Documentation comments are used as help text. The first line is a single-line description,
 /// displayed in listings of your bot's commands (i.e. `~help`). Following paragraphs are detailed
-/// explanations, for example for command-specific help (i.e. `~help command_name`). Escape newlines
-/// with `\`
+/// explanations, for example for command-specific help (i.e. `~help command_name`). Escape
+/// newlines with `\`.
 ///
 /// # Macro arguments
 ///
@@ -56,6 +56,8 @@ use proc_macro::TokenStream;
 /// - `identifying_name`: Optionally, a unique identifier for this command for your personal usage
 /// - `install_context`: Installation contexts where this command is available (slash-only)
 /// - `interaction_context`: Interaction contexts where this command is available (slash-only)
+/// - `crate`: Path to poise, for crates that re-export it `crate = "my_crate::poise"` (default:
+///   `::poise`)
 ///
 /// ## Checks
 ///
@@ -114,8 +116,8 @@ use proc_macro::TokenStream;
 ///
 /// `Context` is the first parameter of all command functions. It's an enum over either
 /// `PrefixContext` or `SlashContext`, which contain a variety of context data each. Context
-/// provides some utility methods to access data present in both `PrefixContext` and `SlashContext`,
-/// like `author()` or `created_at()`.
+/// provides some utility methods to access data present in both `PrefixContext` and
+/// `SlashContext`, like `author()` or `created_at()`.
 ///
 /// All following parameters are inputs to the command. You can use all types that implement
 /// `PopArgument` (for prefix commands) or `SlashArgument` (for slash commands). You can also wrap
@@ -287,6 +289,11 @@ pub fn command(args: TokenStream, function: TokenStream) -> TokenStream {
 /// - `~yourcommand ChoiceB`
 /// - `~yourcommand cHoIcEb` - names are case-insensitive
 ///
+/// # Re-exported poise
+///
+/// If poise is re-exported by another crate, add `#[poise(crate = "my_crate::poise")]` to the
+/// enum.
+///
 /// # Localization
 ///
 /// In slash commands, you can take advantage of Discord's localization.
@@ -310,7 +317,7 @@ pub fn command(args: TokenStream, function: TokenStream) -> TokenStream {
 /// When invoking your slash command, users will be shown the name matching their locale.
 ///
 /// You can also set localized choice names programmatically; see `CommandParameter::choices`
-#[proc_macro_derive(ChoiceParameter, attributes(name, name_localized))]
+#[proc_macro_derive(ChoiceParameter, attributes(name, name_localized, poise))]
 pub fn choice_parameter(input: TokenStream) -> TokenStream {
     let enum_ = syn::parse_macro_input!(input as syn::DeriveInput);
 
@@ -691,6 +698,7 @@ pub fn choice_parameter(input: TokenStream) -> TokenStream {
         checkbox,
         min_values,
         max_values,
+        poise,
     )
 )]
 pub fn modal(input: TokenStream) -> TokenStream {

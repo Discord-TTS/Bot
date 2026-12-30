@@ -41,6 +41,8 @@ struct FieldAttributes {
 }
 
 pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
+    let krate = crate::util::derive_crate_path(&input)?;
+
     let fields = match input.data {
         syn::Data::Struct(syn::DataStruct {
             fields: syn::Fields::Named(fields),
@@ -193,7 +195,7 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
             });
 
             parsers.push(quote::quote! {
-                #field_ident: poise::find_modal_data(&mut data, stringify!(#field_ident))
+                #field_ident: #krate::find_modal_data(&mut data, stringify!(#field_ident))
                     .attachments
                     #ok_or,
             });
@@ -220,7 +222,7 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
             });
 
             parsers.push(quote::quote! {
-                #field_ident: poise::find_modal_data(&mut data, stringify!(#field_ident)).checked,
+                #field_ident: #krate::find_modal_data(&mut data, stringify!(#field_ident)).checked,
             });
 
             continue;
@@ -284,7 +286,7 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
             });
 
             parsers.push(quote::quote! {
-                #field_ident: poise::find_modal_data(&mut data, stringify!(#field_ident))
+                #field_ident: #krate::find_modal_data(&mut data, stringify!(#field_ident))
                     .radio_option
                     #ok_or,
             });
@@ -361,7 +363,7 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
             });
 
             parsers.push(quote::quote! {
-                #field_ident: poise::find_modal_data(&mut data, stringify!(#field_ident))
+                #field_ident: #krate::find_modal_data(&mut data, stringify!(#field_ident))
                     .checkbox_options
                     #ok_or,
             });
@@ -598,7 +600,7 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
             });
 
             parsers.push(quote::quote! {
-                #field_ident: poise::find_modal_data(&mut data, stringify!(#field_ident))
+                #field_ident: #krate::find_modal_data(&mut data, stringify!(#field_ident))
                     #kind
                     #ok_or,
             });
@@ -658,7 +660,7 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
         });
 
         parsers.push(quote::quote! {
-            #field_ident: poise::find_modal_data(&mut data, stringify!(#field_ident)).text #ok_or,
+            #field_ident: #krate::find_modal_data(&mut data, stringify!(#field_ident)).text #ok_or,
         });
     }
 
@@ -673,9 +675,9 @@ pub fn modal(input: syn::DeriveInput) -> Result<TokenStream, darling::Error> {
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
     Ok(quote::quote! { const _: () = {
         use std::borrow::Cow;
-        use poise::serenity_prelude as serenity;
-        use poise::serenity_prelude::small_fixed_array::{FixedArray, FixedString};
-        impl #impl_generics poise::Modal for #struct_ident #ty_generics #where_clause {
+        use #krate::serenity_prelude as serenity;
+        use #krate::serenity_prelude::small_fixed_array::{FixedArray, FixedString};
+        impl #impl_generics #krate::Modal for #struct_ident #ty_generics #where_clause {
             fn create(
                 mut defaults: Option<Self>,
                 custom_id: String,
