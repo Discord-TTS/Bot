@@ -24,10 +24,7 @@ pub(super) async fn is_proxy_delete(
 
     if is_pluralkit_in_guild(ctx, data, guild_id).await? {
         let bot_id = ctx.cache.current_user().id;
-
-        let is_proxy = check_proxy_delete(&data.reqwest, config, bot_id, message_id).await;
-        data.analytics.log(pk_event_from_result(&is_proxy), false);
-        is_proxy
+        check_proxy_delete(data, config, bot_id, message_id).await
     } else {
         Ok(false)
     }
@@ -76,7 +73,7 @@ async fn check_pluralkit_in_guild(
 }
 
 async fn check_proxy_delete(
-    reqwest: &reqwest::Client,
+    data: &Data,
     config: &PluralkitConfig,
     bot_id: serenity::UserId,
     message_id: serenity::MessageId,
@@ -84,33 +81,42 @@ async fn check_proxy_delete(
     let url = aformat!("https://api.pluralkit.me/v2/messages/{message_id}");
     let version_hash = version::readable();
 
-    let response = reqwest
+    let result = data
+        .reqwest
         .get(&*url)
         .header(USER_AGENT, &*aformat!("TTS Bot/{version_hash} ({bot_id})"))
         .header(AUTHORIZATION, &*config.token)
         .header("x-pluralkit-app", &*config.app_token)
         .timeout(std::time::Duration::from_millis(500))
         .send()
-        .await?;
+        .await;
 
-    match response.status() {
-        StatusCode::OK => Ok(true),
-        StatusCode::NOT_FOUND => Ok(false),
-        StatusCode::TOO_MANY_REQUESTS => {
-            tracing::warn!("Time to ask for a Pluralkit RL increase");
+    match result.map(|response| response.status()) {
+        Ok(StatusCode::OK) => {
+            data.analytics.log("pluralkit_proxy_delete".into(), false);
+            Ok(true)
+        }
+        Ok(StatusCode::NOT_FOUND) => {
+            data.analytics.log("pluralkit_proxy_miss".into(), false);
             Ok(false)
         }
-        other => Err(anyhow::anyhow!("Unknown response from PK: {other}")),
+        Ok(StatusCode::TOO_MANY_REQUESTS) => {
+            tracing::warn!("Time to ask for a Pluralkit RL increase");
+            data.analytics.log("pluralkit_proxy_rl".into(), false);
+            Ok(false)
+        }
+        Ok(other) => {
+            data.analytics.log("pluralkit_proxy_unknown".into(), false);
+            Err(anyhow::anyhow!("Unknown response from PK: {other}"))
+        }
+        // Timeout, common currently, do not log error except for analytics.
+        Err(err) if err.is_timeout() => {
+            data.analytics.log("pluralkit_proxy_timeout".into(), false);
+            Ok(false)
+        }
+        Err(err) => {
+            data.analytics.log("pluralkit_proxy_err".into(), false);
+            Err(err.into())
+        }
     }
-}
-
-fn pk_event_from_result(is_proxy: &Result<bool>) -> std::borrow::Cow<'static, str> {
-    if let Ok(true) = is_proxy {
-        "pluralkit_proxy_delete"
-    } else if let Ok(false) = is_proxy {
-        "pluralkit_proxy_miss"
-    } else {
-        "pluralkit_proxy_err"
-    }
-    .into()
 }
