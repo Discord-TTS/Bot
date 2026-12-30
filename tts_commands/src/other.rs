@@ -181,7 +181,8 @@ pub async fn tts_speak_as(
     context_menu_command = "Speak with your voice!"
 )]
 pub async fn tts_speak(ctx: ApplicationContext<'_>, message: serenity::Message) -> CommandResult {
-    tts_(ctx.into(), &ctx.interaction.user, &message.content).await
+    let author = ctx.interaction.invoker.user();
+    tts_(ctx.into(), author, &message.content).await
 }
 
 /// Shows various different stats

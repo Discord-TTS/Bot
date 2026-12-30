@@ -52,7 +52,7 @@ fn get_eligible_channels(
     let guild = require_guild!(ctx, Ok(None));
     let author_can_send: &dyn Fn(_) -> _ = match ctx {
         Context::Application(poise::ApplicationContext { interaction, .. }) => {
-            let author_member = &interaction.member.as_deref().try_unwrap()?;
+            let author_member = interaction.invoker.member().try_unwrap()?;
             &|c| can_send(&guild, c, author_member)
         }
         Context::Prefix(poise::PrefixContext { msg, .. }) => {

@@ -68,7 +68,7 @@ where
         create_row: &'static str,
         single_insert: &'static str,
     ) -> Result<Self> {
-        let default_row = Self::_get(&pool, CacheKey::default(), select)
+        let default_row = Self::get_(&pool, CacheKey::default(), select)
             .await?
             .expect("Default row not in table!");
 
@@ -84,7 +84,7 @@ where
         })
     }
 
-    async fn _get(
+    async fn get_(
         pool: &sqlx::PgPool,
         key: CacheKey,
         select: &'static str,
@@ -99,7 +99,7 @@ where
             return Ok(row.clone());
         }
 
-        let row = Self::_get(&self.pool, identifier, self.select)
+        let row = Self::get_(&self.pool, identifier, self.select)
             .await?
             .unwrap_or_else(|| self.default_row.clone());
 

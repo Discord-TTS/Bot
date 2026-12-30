@@ -47,7 +47,7 @@ impl<'ctx> PoiseContextExt<'ctx> for Context<'ctx> {
     fn author_permissions(&self) -> Result<serenity::Permissions> {
         match self {
             poise::Context::Application(poise::ApplicationContext { interaction, .. }) => {
-                let Some(author_member) = interaction.member.as_deref() else {
+                let Some(author_member) = interaction.member() else {
                     return Ok(serenity::Permissions::dm_permissions());
                 };
 
@@ -101,7 +101,7 @@ impl<'ctx> PoiseContextExt<'ctx> for Context<'ctx> {
                 }
 
                 let member = match self {
-                    Self::Application(ctx) => ctx.interaction.member.as_deref().map(Cow::Borrowed),
+                    Self::Application(ctx) => ctx.interaction.member().map(Cow::Borrowed),
                     Self::Prefix(_) => {
                         let member = guild_id.member(serenity_ctx, author.id).await;
                         member.ok().map(Cow::Owned)

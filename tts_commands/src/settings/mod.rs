@@ -197,7 +197,7 @@ async fn voice_autocomplete<'a>(
     let Ok((_, mode)) = data
         .parse_user_or_guild(
             ctx.http(),
-            ctx.interaction.user.id,
+            ctx.interaction.invoker.user().id,
             ctx.interaction.guild_id,
         )
         .await

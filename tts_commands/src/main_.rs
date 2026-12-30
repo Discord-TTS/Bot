@@ -233,7 +233,7 @@ pub async fn join(ctx: Context<'_>) -> CommandResult {
 
         match ctx {
             Context::Application(poise::ApplicationContext { interaction, .. }) => {
-                interaction.member.as_deref().try_unwrap()?.display_name()
+                interaction.invoker.member().try_unwrap()?.display_name()
             }
             Context::Prefix(poise::PrefixContext { msg, .. }) => {
                 let member = msg.member.as_deref().try_unwrap()?;

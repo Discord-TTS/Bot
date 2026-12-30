@@ -175,7 +175,7 @@ async fn is_missing_required_role(
 
     let member_roles = match ctx {
         Context::Application(poise::ApplicationContext { interaction, .. }) => {
-            &*interaction.member.as_deref().try_unwrap()?.roles
+            &*interaction.invoker.member().try_unwrap()?.roles
         }
         Context::Prefix(poise::PrefixContext { msg, .. }) => {
             &*msg.member.as_deref().try_unwrap()?.roles
